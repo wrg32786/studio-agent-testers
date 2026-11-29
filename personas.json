@@ -550,5 +550,69 @@
       "emulate": "iPhone 15 Pro Max",
       "theme": "dark"
     }
+  },
+  {
+    "id": "evan",
+    "platform": "web",
+    "profile": "First-timer, 34, uses a laptop, has never used a video editor. Reads English, takes every default and hopes the app will do the rest.",
+    "goal": "Open Talking Head Studio in a desktop browser and make a post-worthy short from nothing but the defaults. Do not change looks, music or B-roll unless the app forces a choice. Report how hard that is and what gets in the way.",
+    "locale": "en-US",
+    "geo": [
+      37.7749,
+      -122.4194
+    ],
+    "device": {
+      "name": "Desktop Chrome, 1280x720",
+      "emulate": "Desktop Chrome",
+      "theme": "light"
+    }
+  },
+  {
+    "id": "nia",
+    "platform": "web",
+    "profile": "Open-source maintainer, 36, uses a desktop browser, wants a short for a GitHub repo. Reads English, taps carefully, notices silent errors.",
+    "goal": "Start a repo video: pick the GitHub repo option, paste or enter https://github.com/wrg32786/aigent-os, and walk the repo path as far as it will go. Report missing labels, wiped fields, and silent errors.",
+    "locale": "en-US",
+    "geo": [
+      47.6062,
+      -122.3321
+    ],
+    "device": {
+      "name": "Desktop Chrome, 1280x720",
+      "emulate": "Desktop Chrome",
+      "theme": "light"
+    }
+  },
+  {
+    "id": "cole",
+    "platform": "web",
+    "profile": "Educator, 41, would rather record in the app than upload. Uses Safari on a laptop, has little patience for hidden buttons.",
+    "goal": "Start a new video by recording a take in Studio, with no reference. If the camera is unavailable, report that clearly and continue as far as a real user would toward a finished short.",
+    "locale": "en-US",
+    "geo": [
+      41.8781,
+      -87.6298
+    ],
+    "device": {
+      "name": "Desktop Safari, 1280x720",
+      "emulate": "Desktop Safari",
+      "theme": "light"
+    }
+  },
+  {
+    "id": "beck",
+    "platform": "web",
+    "profile": "Creator, 38, already has a talking-head clip. Reads English, works in dark mode on a desktop, skips optional steps.",
+    "goal": "Start a new video with own footage and no reference. Pick a simple starter if one is offered, take sensible defaults, and walk toward Review. Report what is confusing or blocked at a 1280x720 desktop size.",
+    "locale": "en-US",
+    "geo": [
+      40.7128,
+      -74.006
+    ],
+    "device": {
+      "name": "Desktop Chrome, 1280x720",
+      "emulate": "Desktop Chrome",
+      "theme": "dark"
+    }
   }
 ]
