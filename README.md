@@ -1,3 +1,5 @@
+> **Talking Head Studio.** This public copy of [mobile-agent-testers](https://github.com/pierridotite/mobile-agent-testers) is set up to test [Talking Head Studio](https://github.com/wrg32786/aigent-talking-head) in phone browsers. Read **[STUDIO.md](STUDIO.md)** for how Studio is served, which secret to add, and how to start a run. Do not run the demo `agent-testers.yml` workflow; that tests the template's TinyTodo app and spends model credit.
+
 <div align="center">
 
 <img src="assets/logo.svg" alt="" width="96" height="96">
