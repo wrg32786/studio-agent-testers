@@ -40,7 +40,7 @@ permissions:
 
 jobs:
   plan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       web: ${{ steps.m.outputs.web }}
     steps:
@@ -73,7 +73,7 @@ jobs:
   web:
     needs: plan
     if: needs.plan.outputs.web != '[]'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
       fail-fast: false
