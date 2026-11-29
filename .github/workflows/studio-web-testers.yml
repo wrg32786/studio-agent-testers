@@ -1,0 +1,148 @@
+# Phone-browser testers for Talking Head Studio.
+# Each persona runs in a Playwright phone browser on a free Linux runner.
+# Studio is not hosted publicly and only answers on localhost, so this workflow
+# checks out wrg32786/aigent-talking-head, starts it on 127.0.0.1:4790, and
+# points the testers at that address.
+#
+# Do not start this workflow until a model secret is set (see STUDIO.md).
+# A run spends Claude / Anthropic credit: about $0.15 to $0.55 per persona.
+name: Studio web testers
+
+on:
+  workflow_dispatch:
+    inputs:
+      web_personas:
+        description: "Studio web personas (comma-separated, all, or none). Default first run: first-timer, own footage, reference, repo, accessibility, RTL."
+        default: "rosa,dan,maya,sam,sofie,yara"
+      studio_ref:
+        description: "Branch, tag or SHA of wrg32786/aigent-talking-head (empty = default branch)"
+        default: ""
+      brief:
+        description: Agent brief file
+        default: briefs/studio.md
+      model:
+        description: "Model: sonnet, opus, haiku (cheapest) or a full Claude id. With llm_base_url, the provider's model name"
+        default: sonnet
+      llm_base_url:
+        description: "Optional: Anthropic-compatible API instead of Claude; key in the LLM_API_KEY secret"
+        default: ""
+      block_hosts:
+        description: Hosts the app must not reach during tests (analytics, ads), space-separated
+        default: "app.posthog.com eu.i.posthog.com us.i.posthog.com graph.facebook.com api.mixpanel.com api2.amplitude.com"
+      record_video:
+        description: Record each phone's screen (encrypted with the results)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      web: ${{ steps.m.outputs.web }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check results key and model secret
+        env:
+          HAS_OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+          HAS_API: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+          HAS_LLM: ${{ secrets.LLM_API_KEY != '' }}
+          LLM_BASE: ${{ inputs.llm_base_url }}
+        run: |
+          test -s results_public.pem || { echo "::error::results_public.pem is missing: the results key was not committed"; exit 1; }
+          TEMPLATE_KEY=3852fd09efc2d4fca26e8154e0595b241b82b850ddcc78bbee2961b03fb3a551
+          KEY=$(sha256sum results_public.pem | cut -d' ' -f1)
+          [ "$KEY" != "$TEMPLATE_KEY" ] || { echo "::error::results_public.pem is still the template's key"; exit 1; }
+          if [ -n "$LLM_BASE" ]; then
+            [ "$HAS_LLM" = true ] || { echo "::error::llm_base_url is set, but the LLM_API_KEY secret is missing"; exit 1; }
+          else
+            if [ "$HAS_OAUTH" != true ] && [ "$HAS_API" != true ]; then
+              echo "::error::Add a Actions secret named CLAUDE_CODE_OAUTH_TOKEN (from 'claude setup-token') or ANTHROPIC_API_KEY before running testers. See STUDIO.md."
+              exit 1
+            fi
+          fi
+      - id: m
+        env:
+          W: ${{ inputs.web_personas }}
+        run: |
+          PERSONAS="$W" PLATFORM=web python3 scripts/matrix.py >> "$GITHUB_OUTPUT"
+
+  web:
+    needs: plan
+    if: needs.plan.outputs.web != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.web) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/checkout@v4
+        if: inputs.studio_ref != ''
+        with:
+          repository: wrg32786/aigent-talking-head
+          ref: ${{ inputs.studio_ref }}
+          path: studio-src
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: inputs.studio_ref == ''
+        with:
+          repository: wrg32786/aigent-talking-head
+          path: studio-src
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Install and start Studio on localhost
+        env:
+          STUDIO_DIR: ${{ github.workspace }}/studio-src
+          STUDIO_PORT: "4790"
+          STUDIO_LOG: ${{ runner.temp }}/studio-serve.log
+        run: bash scripts/studio/serve.sh
+      - name: Tools (Playwright with WebKit and Chromium, Claude Code)
+        run: |
+          python3 -m pip install -q playwright==1.58.0 pillow
+          python3 -m playwright install --with-deps webkit chromium > /dev/null
+          npm install -g --silent @anthropic-ai/claude-code
+      - name: Block analytics and ad hosts
+        env: { HOSTS: "${{ inputs.block_hosts }}" }
+        run: |
+          for h in $HOSTS; do
+            printf '0.0.0.0 %s\n:: %s\n' "$h" "$h" | sudo tee -a /etc/hosts >/dev/null
+            for ip in $(dig +short A "$h" @8.8.8.8 | grep -E '^[0-9.]+$'); do sudo iptables -I OUTPUT -d "$ip" -j REJECT; done
+          done
+      - name: Browser + agent
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PERSONA: ${{ matrix.persona }}
+          DEVICE: ${{ matrix.device }}
+          WEB_DEVICE: ${{ matrix.emulate }}
+          THEME: ${{ matrix.theme }}
+          INCREASE_CONTRAST: ${{ matrix.increase_contrast }}
+          REDUCE_MOTION: ${{ matrix.reduce_motion }}
+          COLOR_FILTER: ${{ matrix.color_filter }}
+          LOCALE: ${{ matrix.locale }}
+          GEO: ${{ matrix.geo }}
+          WEB_URL: http://127.0.0.1:4790
+          BRIEF: ${{ inputs.brief }}
+          MODEL: ${{ inputs.model }}
+          LLM_BASE_URL: ${{ inputs.llm_base_url }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          BLOCK_HOSTS: ${{ inputs.block_hosts }}
+          RECORD_VIDEO: ${{ inputs.record_video }}
+        run: bash scripts/web/run_agent.sh
+      - name: Restore the workflow's own scripts
+        if: always()
+        run: git checkout -- scripts results_public.pem
+      - name: Encrypt results
+        if: always()
+        run: bash scripts/encrypt_results.sh "${{ matrix.persona }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "results-${{ matrix.persona }}", path: results.enc/, retention-days: 14 }
